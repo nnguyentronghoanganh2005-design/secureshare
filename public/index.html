@@ -2,137 +2,243 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Nhóm 6 — Chia sẻ tệp an toàn E2EE</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <style>
     :root {
-      --bg: #eceff1; --surface: #fff; --ink: #16202a; --muted: #5d6b78; --line: #d5dbe0;
-      --accent: #0b5d4f; --accent-h: #084a3f; --danger: #b3261e; --ok: #0b6b3a;
-      --id-bg: #e6ebf0; --key: #7a4300; --key-bg: #fbeacb;
-      --mono: ui-monospace, "SF Mono", Consolas, "Liberation Mono", monospace;
+      color-scheme: dark;
+      --bg: #0b1020;
+      --panel: #121a2d;
+      --panel-2: #17223a;
+      --border: #283650;
+      --text: #eef2ff;
+      --muted: #9aa8c4;
+      --accent: #8174ff;
+      --accent-2: #5b50e8;
+      --green: #4ade80;
+      --red: #fb7185;
+      --radius: 18px;
     }
     * { box-sizing: border-box; }
-    body { margin: 0; background: var(--bg); color: var(--ink); font: 400 15px/1.55 "Be Vietnam Pro", system-ui, "Segoe UI", sans-serif; -webkit-text-size-adjust: 100%; }
-    button, input { font: inherit; color: inherit; }
+    html, body {
+      width: 100%;
+      max-width: 100vw;
+      overflow-x: hidden;
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(ellipse at top, #182044 0, var(--bg) 48%);
+      color: var(--text);
+      font-family: Inter, "Segoe UI", system-ui, -apple-system, sans-serif;
+      line-height: 1.5;
+    }
+    button, input { font: inherit; }
     button { cursor: pointer; }
-    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-    .hidden { display: none !important; }
-    .shell { width: min(720px, 100% - 32px); margin: 0 auto; padding: 24px 0 56px; }
+    button:focus-visible, input:focus-visible, .dropzone:focus-visible {
+      outline: 3px solid #b5adff;
+      outline-offset: 3px;
+    }
+    
+    .shell { width: min(980px, calc(100% - 32px)); margin: 0 auto; padding: 24px 0 48px; }
 
-    header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 36px; }
-    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; }
-    .brand-mark { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; background: var(--ink); color: #fff; }
-    header small { color: var(--muted); font-size: 13px; }
+    header { 
+      display: flex; 
+      align-items: center; 
+      justify-content: space-between; 
+      gap: 12px; 
+      margin-bottom: 28px; 
+      padding: 0 4px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .brand-mark {
+      display: grid; place-items: center; width: 42px; height: 42px; border-radius: 14px;
+      color: white; background: linear-gradient(145deg, #968cff, #5546db);
+      box-shadow: 0 8px 28px #5b50e833; flex-shrink: 0;
+    }
+    .brand h1 { margin: 0; font-size: 18px; letter-spacing: -.5px; }
+    .brand p { margin: 1px 0 0; color: var(--muted); font-size: 11px; }
+    
+    .secure-pill { 
+      display: flex; 
+      align-items: center; 
+      gap: 6px; 
+      border: 1px solid #2d4560; 
+      border-radius: 999px; 
+      padding: 6px 10px; 
+      color: #a8f0c1; 
+      font-size: 11px; 
+      white-space: nowrap; 
+      flex-shrink: 0;
+    }
 
-    .hero { margin-bottom: 28px; }
-    .hero h1 { margin: 0 0 10px; font-size: clamp(26px, 5.4vw, 36px); line-height: 1.22; letter-spacing: -.02em; font-weight: 700; max-width: 20ch; }
-    .hero p { margin: 0; color: var(--muted); max-width: 54ch; }
-
-    .card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; box-shadow: 0 1px 2px #16202a0d; }
-    .tabs { display: flex; border-bottom: 1px solid var(--line); }
-    .tab { flex: 1; padding: 14px; background: none; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; color: var(--muted); font-weight: 600; transition: color .15s, border-color .15s; }
-    .tab:hover { color: var(--ink); }
-    .tab.active { color: var(--ink); border-bottom-color: var(--accent); }
-    .panel { padding: clamp(18px, 4vw, 28px); }
-    .panel h2 { margin: 0 0 4px; font-size: 17px; font-weight: 650; }
-    .subtext { margin: 0 0 18px; color: var(--muted); font-size: 14px; }
-
-    .primary, .secondary, .btn-copy, .browse { border-radius: 8px; padding: 10px 16px; font-weight: 600; font-size: 14px; transition: background .15s, border-color .15s; }
-    .primary { background: var(--accent); border: 1px solid var(--accent); color: #fff; flex: 1; }
-    .primary:hover { background: var(--accent-h); }
-    .primary:disabled { opacity: .45; cursor: not-allowed; }
-    .secondary, .btn-copy, .browse { background: #fff; border: 1px solid #b9c3cb; }
-    .secondary:hover, .btn-copy:hover, .browse:hover { border-color: var(--ink); }
-    .btn-copy { padding: 6px 12px; font-size: 13px; flex-shrink: 0; }
-
-    .dropzone { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 168px; padding: 22px 16px; text-align: center; border: 1.5px dashed #9aa7b3; border-radius: 10px; background: #f7f9fa; cursor: pointer; transition: border-color .15s, background .15s; }
-    .dropzone:hover, .dropzone.dragover { border-color: var(--accent); background: #eef6f4; }
-    .dropzone svg { color: var(--muted); margin-bottom: 4px; }
-    .dropzone strong { font-weight: 600; }
-    .dropzone .hint { color: var(--muted); font-size: 13.5px; }
-    .browse { margin-top: 10px; }
-    .fineprint { margin: 10px 0 0; color: var(--muted); font-size: 13px; }
-
-    .file-list { margin-top: 12px; }
-    .file-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
-    .file-icon { flex: none; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 6px; background: var(--id-bg); font: 500 11px var(--mono); color: var(--muted); }
+    .hero { text-align: center; margin-bottom: 24px; padding: 0 4px; }
+    .eyebrow { color: #b8b0ff; font-size: 12px; font-weight: 700; letter-spacing: 1.6px; text-transform: uppercase; }
+    .hero h2 { font-size: clamp(26px, 5vw, 40px); line-height: 1.12; letter-spacing: -1.4px; margin: 8px 0 10px; }
+    .hero p { color: var(--muted); max-width: 570px; margin: 0 auto; font-size: 13.5px; padding: 0 8px; }
+    
+    .card { background: linear-gradient(180deg, #151e33f5, #11192af5); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 24px 80px #0003; overflow: hidden; margin-bottom: 24px; width: 100%; }
+    .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 10px; border-bottom: 1px solid var(--border); background: #0d1527; }
+    .tab { display: flex; justify-content: center; align-items: center; gap: 9px; border: 1px solid transparent; border-radius: 12px; background: transparent; color: var(--muted); padding: 12px; font-weight: 650; transition: .18s ease; }
+    .tab.active { color: white; background: #29264e; border-color: #5146a5; }
+    .tab:hover { color: white; }
+    .panel { padding: clamp(16px, 4vw, 28px); width: 100%; }
+    .panel h3 { margin: 0 0 5px; font-size: 18px; }
+    .subtext { margin: 0 0 18px; color: var(--muted); font-size: 13.5px; }
+    
+    .dropzone {
+      display: flex; min-height: 170px; padding: 22px 14px; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; border: 1.5px dashed #5b5a99; border-radius: 16px;
+      background: linear-gradient(145deg, #25234b55, #151e32aa); transition: .18s ease; cursor: pointer; width: 100%;
+    }
+    .dropzone:hover, .dropzone.dragover { border-color: #aaa2ff; background: #27245180; transform: translateY(-1px); }
+    .upload-icon { width: 48px; height: 48px; display: grid; place-items: center; border-radius: 16px; background: #8174ff20; color: #b9b2ff; font-size: 24px; margin-bottom: 10px; }
+    .dropzone strong { font-size: 15px; }
+    .dropzone .hint { color: var(--muted); margin-top: 4px; font-size: 12.5px; }
+    .browse { margin-top: 12px; border: 1px solid #8174ff; background: #6d5df2; color: white; border-radius: 10px; padding: 8px 15px; font-weight: 650; }
+    .browse:hover, .primary:hover { background: #786afc; }
+    .fineprint { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; color: var(--muted); font-size: 11.5px; margin-top: 12px; }
+    
+    .file-list { display: grid; gap: 9px; margin-top: 16px; width: 100%; }
+    .file-row { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 10px 12px; background: #0e1729; border: 1px solid var(--border); border-radius: 12px; width: 100%; }
+    .file-icon { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 10px; background: #26264d; font-size: 17px; flex-shrink: 0; }
     .file-meta { flex: 1; min-width: 0; }
-    .file-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
-    .file-size { color: var(--muted); font-size: 13px; }
-    .remove { border: 0; background: none; color: var(--muted); padding: 6px 8px; border-radius: 6px; font-size: 13px; }
-    .remove:hover { color: var(--danger); background: #f9e9e8; }
-    .actions { display: flex; gap: 10px; margin-top: 18px; }
+    .file-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 650; }
+    .file-size { color: var(--muted); font-size: 11.5px; }
+    .remove { border: 0; color: #aeb9d0; background: transparent; border-radius: 8px; padding: 6px 8px; flex-shrink: 0; }
+    .remove:hover { color: white; background: #3a2036; }
+    
+    .actions { margin-top: 18px; display: flex; gap: 10px; align-items: center; width: 100%; }
+    .primary, .secondary { border-radius: 11px; padding: 11px 16px; font-weight: 700; transition: .18s ease; font-size: 13.5px; }
+    .primary { color: white; border: 1px solid #8174ff; background: #6d5df2; flex: 1; text-align: center; }
+    .primary:disabled { cursor: not-allowed; opacity: .45; }
+    .secondary { color: #d6d9f5; border: 1px solid var(--border); background: #17223a; text-align: center; }
+    .secondary:hover { border-color: #69759a; }
 
-    .field { margin-bottom: 16px; }
-    .field label { display: block; margin-bottom: 6px; font-weight: 600; font-size: 14px; }
-    .field input { width: 100%; min-width: 0; padding: 11px 12px; background: #fff; border: 1px solid #b9c3cb; border-radius: 8px; font-size: 14px; font-family: var(--mono); }
-    .field input::placeholder { color: #8a97a3; font-family: "Be Vietnam Pro", system-ui, sans-serif; }
-    .field input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px #0b5d4f26; }
-    .field-note { margin-top: 5px; color: var(--muted); font-size: 13px; }
-    .input-wrap { display: flex; gap: 8px; }
+    /* Result Box */
+    .result-box { margin-top: 18px; border-radius: 14px; border: 1px solid var(--border); background: #0c1424; padding: 14px; text-align: left; overflow: hidden; width: 100%; }
+    .result-item { margin-bottom: 10px; width: 100%; }
+    .result-item label { display: block; font-size: 11.5px; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
+    .copy-group { display: flex; gap: 8px; align-items: center; width: 100%; min-width: 0; }
+    .copy-group input { flex: 1; min-width: 0; border: 1px solid #35425c; background: #131d31; color: #818cf8; border-radius: 8px; padding: 7px 10px; font-family: monospace; font-size: 12.5px; text-overflow: ellipsis; }
+    .copy-group input.red-text { color: #fb7185; }
+    .btn-copy { border: 1px solid var(--border); background: #17223a; color: white; border-radius: 8px; padding: 7px 10px; font-size: 11.5px; font-weight: 600; flex-shrink: 0; }
+    .btn-copy:hover { background: #283650; }
 
-    /* Phiếu kết quả */
-    .result-box { margin-top: 20px; border: 1px solid var(--line); border-radius: 10px; background: #fafbfb; overflow: hidden; }
-    .slip-head { display: flex; align-items: center; gap: 8px; padding: 12px 14px; font-weight: 600; color: var(--ok); }
-    .slip-row { padding: 12px 14px; border-top: 1px dashed #b9c3cb; }
-    .slip-label { display: block; margin-bottom: 6px; color: var(--muted); font-size: 13px; }
-    .slip-line { display: flex; align-items: center; gap: 10px; }
-    .slip-line .chip { flex: 1; min-width: 0; word-break: break-all; padding: 7px 10px; }
-    .slip-foot { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 14px; border-top: 1px dashed #b9c3cb; color: var(--muted); font-size: 13px; }
-    .slip-foot .secondary { flex-shrink: 0; padding: 8px 12px; font-size: 13px; }
-    .preview { display: block; max-width: calc(100% - 28px); max-height: 280px; margin: 0 14px 14px; border: 1px solid var(--line); border-radius: 8px; }
+    /* Form Fields */
+    .field { margin-bottom: 16px; text-align: left; width: 100%; }
+    .field label { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 650; }
+    .field input { width: 100%; min-width: 0; border: 1px solid #35425c; background: #0c1424; color: white; border-radius: 11px; padding: 12px 14px; font-size: 14px; }
+    
+    /* Mã tệp màu tím sáng */
+    #fileIdInput {
+      color: #818cf8 !important;
+      font-family: monospace;
+      font-weight: 500;
+    }
 
-    .chip { display: inline-block; border: 0; border-radius: 6px; padding: 4px 8px; font: 500 12.5px var(--mono); text-align: left; }
-    button.chip { cursor: pointer; }
-    .chip.id { background: var(--id-bg); color: var(--ink); }
-    .chip.key { background: var(--key-bg); color: var(--key); }
-    button.chip:hover { filter: brightness(.95); }
+    /* Khóa giải mã đổi thành màu đỏ / hồng sáng */
+    #keyInput {
+      color: #fb7185 !important;
+      font-family: monospace;
+      font-weight: 500;
+    }
 
-    /* Lịch sử */
-    .history-card { margin-top: 20px; padding: 18px clamp(16px, 4vw, 24px); background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
-    .history-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
-    .history-title { margin: 0; font-size: 15px; font-weight: 650; }
-    .history-title span { color: var(--muted); font-weight: 400; }
-    .btn-refresh { background: none; border: 0; color: var(--muted); font-size: 13px; padding: 4px 6px; border-radius: 6px; }
-    .btn-refresh:hover { color: var(--danger); }
-    .table-responsive { overflow-x: auto; }
-    .history-card table { width: 100%; min-width: 520px; border-collapse: collapse; font-size: 14px; }
-    th { padding: 8px 8px 8px 0; text-align: left; color: var(--muted); font-size: 13px; font-weight: 500; border-bottom: 1px solid var(--line); }
-    td { padding: 10px 8px 10px 0; border-bottom: 1px solid #eaeef1; vertical-align: middle; }
-    tr:last-child td { border-bottom: 0; }
-    tr.expired td { opacity: .55; }
-    .when { color: var(--muted); font-size: 13px; white-space: nowrap; }
-    .st { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
-    .st::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
-    .st.on { color: var(--ok); } .st.off { color: var(--danger); }
-    .del { text-align: right; padding-right: 0; }
-    .btn-delete-item { background: none; border: 0; padding: 6px; border-radius: 6px; color: var(--muted); display: inline-grid; }
-    .btn-delete-item:hover { color: var(--danger); background: #f9e9e8; }
-    .empty { margin: 0; padding: 14px 0 6px; color: var(--muted); font-size: 14px; }
+    .field input::placeholder { color: #66748f; font-family: Inter, sans-serif; font-weight: 400; }
+    .field input:focus { border-color: #8174ff; outline: 3px solid #8174ff25; }
+    .field-note { color: var(--muted); font-size: 11.5px; margin-top: 5px; }
+    .input-wrap { display: flex; gap: 8px; width: 100%; min-width: 0; }
+    .input-wrap input { min-width: 0; flex: 1; }
 
-    footer { margin-top: 28px; color: var(--muted); font-size: 13px; max-width: 60ch; }
+    /* History Card */
+    .history-card { background: linear-gradient(180deg, #151e33f5, #11192af5); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; text-align: left; margin-bottom: 20px; width: 100%; overflow: hidden; }
+    .history-header { 
+      display: flex; 
+      justify-content: space-between; 
+      align-items: center; 
+      margin-bottom: 12px; 
+      gap: 8px; 
+      flex-wrap: nowrap; 
+    }
+    .history-title { 
+      font-size: 13px; 
+      font-weight: 700; 
+      color: white; 
+      display: flex; 
+      align-items: center; 
+      gap: 6px; 
+      min-width: 0;
+      flex: 1; 
+    }
+    .history-title span {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis; 
+    }
+    .history-title svg {
+      flex-shrink: 0;
+    }
+    .btn-refresh { 
+      background: #17223a; 
+      color: #cbd5e1; 
+      border: 1px solid var(--border); 
+      padding: 5px 10px; 
+      border-radius: 8px; 
+      font-size: 11.5px; 
+      font-weight: 600; 
+      display: inline-flex; 
+      align-items: center; 
+      gap: 5px; 
+      white-space: nowrap; 
+      flex-shrink: 0; 
+    }
+    .btn-refresh:hover { background: #311a28; color: var(--red); border-color: var(--red); }
+    
+    .table-responsive {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      border-radius: 8px;
+    }
+    .history-card table {
+      width: 100%;
+      min-width: 500px;
+      border-collapse: collapse;
+    }
 
-    .toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 8px; font-size: 14px; z-index: 10000; max-width: calc(100vw - 32px); }
-    .modal-overlay { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: 16px; background: #16202a80; z-index: 9999; }
-    .modal-card { width: 100%; max-width: 400px; padding: 22px; background: #fff; border-radius: 14px; box-shadow: 0 12px 40px #16202a40; }
-    .modal-title { margin-bottom: 6px; font-size: 16px; font-weight: 700; }
-    .modal-message { margin-bottom: 20px; color: var(--muted); font-size: 14px; }
-    .modal-actions { display: flex; justify-content: flex-end; gap: 10px; }
-    .btn-modal-cancel, .btn-modal-confirm { padding: 9px 16px; border-radius: 8px; font-weight: 600; font-size: 14px; }
-    .btn-modal-cancel { background: #fff; border: 1px solid #b9c3cb; }
-    .btn-modal-confirm { background: var(--danger); border: 1px solid var(--danger); color: #fff; }
-    .btn-modal-confirm.info { background: var(--accent); border-color: var(--accent); }
+    .badge-copy { display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; border-radius: 6px; font-family: monospace; font-size: 0.8rem; cursor: pointer; user-select: none; }
+    .badge-blue { background-color: rgba(99, 102, 241, 0.15); color: #818cf8; border: 1px solid rgba(99, 102, 241, 0.25); }
+    .badge-blue:hover { background-color: rgba(99, 102, 241, 0.3); }
+    .badge-red { background-color: rgba(244, 63, 94, 0.15); color: #fb7185; border: 1px solid rgba(244, 63, 94, 0.25); }
+    .badge-red:hover { background-color: rgba(244, 63, 94, 0.3); }
+    .btn-delete-item { background: transparent; border: none; cursor: pointer; padding: 4px; border-radius: 4px; }
+    .btn-delete-item:hover { background-color: rgba(239, 68, 68, 0.2); }
+
+    /* Toast Notification */
+    .toast { position: fixed; bottom: 20px; right: 20px; background: #121a2d; color: #f1f5f9; border: 1px solid #8174ff; padding: 11px 18px; border-radius: 10px; font-size: 0.85rem; box-shadow: 0 10px 25px rgba(0,0,0,0.5); z-index: 10000; max-width: calc(100vw - 32px); }
+
+    /* Custom Modal Overlay */
+    .modal-overlay { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0, 0, 0, 0.75); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; z-index: 9999; padding: 16px; }
+    .modal-card { background: #121a2d; border: 1px solid var(--border); border-radius: 16px; padding: 22px; width: 100%; max-width: 400px; text-align: center; box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5); }
+    .modal-title { font-size: 1.1rem; font-weight: 700; color: #f1f5f9; margin-bottom: 8px; }
+    .modal-message { font-size: 0.88rem; color: var(--muted); margin-bottom: 18px; line-height: 1.45; }
+    .modal-actions { display: flex; gap: 10px; justify-content: center; }
+    .btn-modal-cancel { flex: 1; padding: 9px; background: #17223a; color: #cbd5e1; border: 1px solid var(--border); border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 13.5px; }
+    .btn-modal-confirm { flex: 1; padding: 9px; background: #ef4444; color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 13.5px; }
+    .btn-modal-confirm.info { background: #6d5df2; }
+
+    /* Footer */
+    footer { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 18px; color: var(--muted); font-size: 11.5px; margin-top: 28px; text-align: center; }
+    .footer-item { display: flex; align-items: center; gap: 5px; color: var(--muted); }
+    .status-dot { color: #4ade80; font-weight: bold; font-size: 10px; }
+    .hidden { display: none !important; }
 
     @media (max-width: 560px) {
-      header small { display: none; }
-      .actions { flex-direction: column; }
-      .slip-foot { flex-direction: column; align-items: stretch; }
+      .shell { width: calc(100% - 20px); padding-top: 14px; }
+      header { margin-bottom: 22px; }
+      .actions { flex-direction: column; align-items: stretch; }
+      .actions button { width: 100%; }
+      .panel { padding: 14px; }
     }
-    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
   </style>
 </head>
 <body>
@@ -140,43 +246,47 @@
     <header>
       <div class="brand">
         <div class="brand-mark" aria-hidden="true">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+          </svg>
         </div>
-        Nhóm 6
+        <div><h1>Nhóm 6</h1><p>Chia sẻ tệp riêng tư E2EE</p></div>
       </div>
-      <small>Mã hóa ngay trên trình duyệt</small>
+      <div class="secure-pill"><span aria-hidden="true">🔒</span> Bảo mật đầu cuối</div>
     </header>
 
     <section class="hero">
-      <h1>Gửi tệp riêng tư, chỉ người có khóa mới mở được</h1>
-      <p>Tệp được mã hóa trên trình duyệt của bạn trước khi tải lên. Máy chủ chỉ giữ bản đã mã hóa và tự xóa sau 24 giờ.</p>
+      <div class="eyebrow">Chia sẻ đơn giản hơn</div>
+      <h2>Gửi Dữ Liệu An Toàn</h2>
+      <p>Tệp tin của bạn được mã hóa trực tiếp trên trình duyệt trước khi tải lên. Hệ thống tự động xóa tệp sau 24 giờ.</p>
     </section>
 
     <main class="card">
       <div class="tabs" role="tablist">
-        <button class="tab active" id="tabUploadBtn" role="tab" onclick="switchTab('upload')">Gửi tệp</button>
-        <button class="tab" id="tabDownloadBtn" role="tab" onclick="switchTab('download')">Nhận tệp</button>
+        <button class="tab active" id="tabUploadBtn" onclick="switchTab('upload')">↑ <span>Gửi tệp</span></button>
+        <button class="tab" id="tabDownloadBtn" onclick="switchTab('download')">↓ <span>Nhận tệp</span></button>
       </div>
 
       <!-- TAB GỬI TỆP -->
       <section class="panel" id="uploadSection">
-        <h2>Chọn tệp muốn gửi</h2>
-        <p class="subtext">Kéo thả vào khung bên dưới hoặc chọn từ thiết bị.</p>
+        <h3>Chọn tệp muốn gửi</h3>
+        <p class="subtext">Kéo thả tệp vào khung hoặc chọn từ thiết bị của bạn.</p>
 
         <input id="fileInput" type="file" multiple class="hidden" onchange="handleFileSelect(this.files)" />
         <div class="dropzone" id="dropZone" onclick="document.getElementById('fileInput').click()">
-          <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M6.5 9.5 12 4l5.5 5.5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+          <div class="upload-icon" aria-hidden="true">⇧</div>
           <strong>Kéo thả tệp vào đây</strong>
-          <span class="hint">hoặc chọn tệp từ thiết bị</span>
-          <button class="browse" id="browseButton" type="button" onclick="event.stopPropagation(); document.getElementById('fileInput').click()">Chọn tệp</button>
+          <div class="hint">Hoặc chọn tệp từ thiết bị của bạn</div>
+          <button class="browse" id="browseButton" type="button" onclick="event.stopPropagation(); document.getElementById('fileInput').click()">＋ Chọn tệp</button>
         </div>
-        <p class="fineprint">Chọn nhiều tệp thì sẽ được nén thành một tệp .zip. Tối đa 100 MB.</p>
-
+        <div class="fineprint"><span>✓ Hỗ trợ nén nhiều tệp</span><span>•</span><span>Giới hạn tối đa 100 MB</span></div>
+        
         <div class="file-list" id="fileList"></div>
         <div id="fileNameDisplay" style="display:none;"></div>
 
         <div class="actions">
-          <button class="primary" id="btnEncrypt" onclick="encryptAndUpload()" disabled>Mã hóa và gửi</button>
+          <button class="primary" id="btnEncrypt" onclick="encryptAndUpload()" disabled>Tiếp tục gửi tệp</button>
           <button class="secondary" type="button" onclick="clearSelectedFiles()">Xóa lựa chọn</button>
         </div>
 
@@ -185,57 +295,73 @@
 
       <!-- TAB NHẬN TỆP -->
       <section class="panel hidden" id="downloadSection">
-        <h2>Nhận tệp được chia sẻ</h2>
-        <p class="subtext">Nhập mã tệp và khóa giải mã mà người gửi đã đưa cho bạn.</p>
-
+        <h3>Nhận tệp được chia sẻ</h3>
+        <p class="subtext">Nhập thông tin người gửi cung cấp cho bạn.</p>
+        
         <div class="field">
-          <label for="fileIdInput">Mã tệp</label>
-          <input id="fileIdInput" autocomplete="off" spellcheck="false" placeholder="Ví dụ: 6facc98e0e8cee59" />
-          <div class="field-note">Dùng để tìm tệp trên máy chủ.</div>
+          <label for="fileIdInput">1. Mã tệp (File ID)</label>
+          <input id="fileIdInput" autocomplete="off" placeholder="Ví dụ: 6facc98e0e8cee59" />
+          <div class="field-note">Mã dùng để tìm tệp được chia sẻ trên server.</div>
         </div>
         <div class="field">
-          <label for="keyInput">Khóa giải mã</label>
+          <label for="keyInput">2. Khóa giải mã (Secret Key)</label>
           <div class="input-wrap">
-            <input id="keyInput" autocomplete="off" spellcheck="false" placeholder="Dán khóa 64 ký tự vào đây" />
+            <input id="keyInput" autocomplete="off" placeholder="Dán khóa giải mã AES 64 ký tự tại đây" />
             <button class="secondary" id="toggleKey" type="button" onclick="toggleKeyVisibility()">Hiện</button>
           </div>
-          <div class="field-note">Chỉ người gửi và bạn giữ khóa này.</div>
+          <div class="field-note">Khóa giải mã chỉ người gửi và bạn nắm giữ.</div>
         </div>
 
         <div class="actions">
-          <button class="primary" id="btnDecrypt" onclick="downloadAndDecrypt()">Tải về và giải mã</button>
-          <button class="secondary" type="button" onclick="clearReceiveInputs()">Xóa thông tin</button>
+          <button class="primary" id="btnDecrypt" onclick="downloadAndDecrypt()">Tải Về & Giải Mã</button>
+          <button class="secondary" type="button" onclick="clearReceiveInputs()">Xóa lựa chọn</button>
         </div>
 
         <div id="downloadResult" class="result-box hidden"></div>
       </section>
     </main>
 
-    <!-- LỊCH SỬ ĐÃ GỬI -->
-    <section id="uploadHistoryCard" class="history-card">
+    <!-- BẢNG LỊCH SỬ ĐÃ GỬI -->
+    <div id="uploadHistoryCard" class="history-card">
       <div class="history-header">
-        <h3 class="history-title">Đã gửi <span>trên máy này</span></h3>
-        <button class="btn-refresh" onclick="refreshHistory('upload', this)">Xóa toàn bộ</button>
+        <div class="history-title">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8174ff" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>
+          <span>Lịch Sử Đã Gửi (Trên Máy Này)</span>
+        </div>
+        <button class="btn-refresh" onclick="refreshHistory('upload', this)">Làm mới & Reset</button>
       </div>
-      <div class="table-responsive"><div id="historyTableContainer"></div></div>
-    </section>
+      <div class="table-responsive">
+        <div id="historyTableContainer"></div>
+      </div>
+    </div>
 
-    <!-- LỊCH SỬ ĐÃ NHẬN -->
-    <section id="receiveHistoryCard" class="history-card hidden">
+    <!-- BẢNG LỊCH SỬ ĐÃ NHẬN -->
+    <div id="receiveHistoryCard" class="history-card hidden">
       <div class="history-header">
-        <h3 class="history-title">Đã nhận <span>trên máy này</span></h3>
-        <button class="btn-refresh" onclick="refreshHistory('receive', this)">Xóa toàn bộ</button>
+        <div class="history-title">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8174ff" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>
+          <span>Lịch Sử Đã Nhận (Trên Máy Này)</span>
+        </div>
+        <button class="btn-refresh" onclick="refreshHistory('receive', this)">Làm mới & Reset</button>
       </div>
-      <div class="table-responsive"><div id="receiveHistoryTableContainer"></div></div>
-    </section>
+      <div class="table-responsive">
+        <div id="receiveHistoryTableContainer"></div>
+      </div>
+    </div>
 
-    <footer>Tệp được mã hóa AES-256 ngay trên trình duyệt. Máy chủ không có khóa nên không đọc được nội dung tệp.</footer>
+    <footer>
+      <div class="footer-item"><span class="status-dot">●</span> Trạng thái: Đã mã hóa E2EE</div>
+      <div class="footer-item"><span class="status-dot">●</span> Máy chủ mù (Zero-Knowledge)</div>
+      <div class="footer-item"><span class="status-dot">●</span> Tự động dọn dẹp: Bật (24h)</div>
+    </footer>
   </div>
 
-  <div id="toast" class="toast hidden"><span id="toastMsg">Thông báo</span></div>
+  <div id="toast" class="toast hidden">
+    <span id="toastMsg">Thông báo</span>
+  </div>
 
   <div id="customModal" class="modal-overlay hidden">
-    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-card">
       <div id="modalTitle" class="modal-title">Xác nhận</div>
       <div id="modalMessage" class="modal-message">Nội dung...</div>
       <div class="modal-actions">
