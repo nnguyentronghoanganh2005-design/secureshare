@@ -2,485 +2,137 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Nhóm 6 — Chia sẻ tệp E2EE</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Nhóm 6 — Chia sẻ tệp an toàn E2EE</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <style>
     :root {
-      color-scheme: dark;
-      --bg: #0b0f17;
-      --panel: #111827;
-      --panel-2: #162033;
-      --border: #1f2937;
-      --border-strong: #334155;
-      --text: #e5e7eb;
-      --muted: #94a3b8;
-      --accent: #3b82f6;
-      --accent-hover: #2563eb;
-      --green: #22c55e;
-      --red: #f43f5e;
-      --radius: 12px;
+      --bg: #eceff1; --surface: #fff; --ink: #16202a; --muted: #5d6b78; --line: #d5dbe0;
+      --accent: #0b5d4f; --accent-h: #084a3f; --danger: #b3261e; --ok: #0b6b3a;
+      --id-bg: #e6ebf0; --key: #7a4300; --key-bg: #fbeacb;
+      --mono: ui-monospace, "SF Mono", Consolas, "Liberation Mono", monospace;
     }
     * { box-sizing: border-box; }
-    html, body {
-      width: 100%;
-      max-width: 100vw;
-      overflow-x: hidden;
-      margin: 0;
-      min-height: 100vh;
-      background: var(--bg);
-      color: var(--text);
-      font-family: Inter, "Segoe UI", system-ui, -apple-system, sans-serif;
-      line-height: 1.5;
-    }
-    button, input { font: inherit; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 400 15px/1.55 "Be Vietnam Pro", system-ui, "Segoe UI", sans-serif; -webkit-text-size-adjust: 100%; }
+    button, input { font: inherit; color: inherit; }
     button { cursor: pointer; }
-    button:focus-visible, input:focus-visible, .dropzone:focus-visible {
-      outline: 2px solid var(--accent);
-      outline-offset: 2px;
-    }
-
-    .shell { width: min(920px, calc(100% - 32px)); margin: 0 auto; padding: 20px 0 44px; }
-
-    header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding-bottom: 16px;
-      margin-bottom: 24px;
-      border-bottom: 1px solid var(--border);
-    }
-    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
-    .brand-mark {
-      display: grid;
-      place-items: center;
-      width: 34px;
-      height: 34px;
-      border-radius: 8px;
-      color: #e2e8f0;
-      background: var(--panel-2);
-      border: 1px solid var(--border-strong);
-      flex-shrink: 0;
-    }
-    .brand h1 { margin: 0; font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
-    .brand p { margin: 1px 0 0; color: var(--muted); font-size: 12px; }
-
-    .secure-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      color: var(--muted);
-      font-size: 12px;
-      white-space: nowrap;
-      flex-shrink: 0;
-    }
-    .secure-pill::before {
-      content: "";
-      width: 6px;
-      height: 6px;
-      border-radius: 999px;
-      background: var(--green);
-    }
-
-    .hero { margin-bottom: 20px; }
-    .eyebrow { display: none; }
-    .hero h2 {
-      font-size: clamp(22px, 3.6vw, 28px);
-      font-weight: 600;
-      line-height: 1.25;
-      letter-spacing: -0.02em;
-      margin: 0 0 6px;
-    }
-    .hero p { color: var(--muted); max-width: 620px; margin: 0; font-size: 13.5px; }
-
-    .card {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      overflow: hidden;
-      margin-bottom: 20px;
-      width: 100%;
-    }
-    .tabs {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      border-bottom: 1px solid var(--border);
-      background: #0d131f;
-    }
-    .tab {
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      gap: 8px;
-      border: 0;
-      border-bottom: 2px solid transparent;
-      background: transparent;
-      color: var(--muted);
-      padding: 12px 14px;
-      font-size: 13.5px;
-      font-weight: 500;
-      transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
-    }
-    .tab.active {
-      color: #f8fafc;
-      background: var(--panel);
-      border-bottom-color: var(--accent);
-    }
-    .tab:hover { color: #f8fafc; }
-
-    .panel { padding: clamp(16px, 3.5vw, 24px); width: 100%; }
-    .panel h3 { margin: 0 0 4px; font-size: 16px; font-weight: 600; }
-    .subtext { margin: 0 0 16px; color: var(--muted); font-size: 13px; }
-
-    .dropzone {
-      display: flex;
-      min-height: 148px;
-      padding: 20px 16px;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      border: 1px dashed var(--border-strong);
-      border-radius: 10px;
-      background: #0d131f;
-      transition: border-color 0.15s ease, background 0.15s ease;
-      cursor: pointer;
-      width: 100%;
-    }
-    .dropzone:hover, .dropzone.dragover {
-      border-color: var(--accent);
-      background: #111a2b;
-    }
-    .upload-icon {
-      width: 34px;
-      height: 34px;
-      display: grid;
-      place-items: center;
-      border-radius: 8px;
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      color: var(--muted);
-      font-size: 15px;
-      margin-bottom: 8px;
-    }
-    .dropzone strong { font-size: 14px; font-weight: 600; }
-    .dropzone .hint { color: var(--muted); margin-top: 3px; font-size: 12.5px; }
-    .browse {
-      margin-top: 12px;
-      border: 1px solid var(--border-strong);
-      background: var(--panel-2);
-      color: #f8fafc;
-      border-radius: 8px;
-      padding: 7px 14px;
-      font-size: 13px;
-      font-weight: 500;
-    }
-    .browse:hover { border-color: var(--accent); background: #1c2840; }
-
-    .fineprint {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: flex-start;
-      gap: 6px 14px;
-      color: var(--muted);
-      font-size: 12px;
-      margin-top: 10px;
-    }
-
-    .file-list { display: grid; gap: 8px; margin-top: 14px; width: 100%; }
-    .file-row {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      min-width: 0;
-      padding: 9px 12px;
-      background: #0d131f;
-      border: 1px solid var(--border);
-      border-radius: 9px;
-      width: 100%;
-    }
-    .file-icon {
-      width: 30px;
-      height: 30px;
-      display: grid;
-      place-items: center;
-      border-radius: 7px;
-      background: var(--panel-2);
-      color: var(--muted);
-      font-size: 12px;
-      font-family: monospace;
-      flex-shrink: 0;
-    }
-    .file-meta { flex: 1; min-width: 0; }
-    .file-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 500; }
-    .file-size { color: var(--muted); font-size: 11.5px; }
-    .remove {
-      border: 1px solid transparent;
-      color: var(--muted);
-      background: transparent;
-      border-radius: 6px;
-      padding: 5px 8px;
-      font-size: 12px;
-      flex-shrink: 0;
-    }
-    .remove:hover { color: #fda4af; background: rgba(244, 63, 94, 0.1); border-color: rgba(244, 63, 94, 0.25); }
-
-    .actions { margin-top: 16px; display: flex; gap: 10px; align-items: center; width: 100%; }
-    .primary, .secondary {
-      border-radius: 8px;
-      padding: 10px 15px;
-      font-weight: 500;
-      transition: background 0.15s ease, border-color 0.15s ease;
-      font-size: 13.5px;
-    }
-    .primary {
-      color: #ffffff;
-      border: 1px solid var(--accent);
-      background: var(--accent);
-      flex: 1;
-      text-align: center;
-    }
-    .primary:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); }
-    .primary:disabled { cursor: not-allowed; opacity: 0.45; }
-    .secondary {
-      color: var(--text);
-      border: 1px solid var(--border-strong);
-      background: var(--panel-2);
-      text-align: center;
-    }
-    .secondary:hover { border-color: #475569; background: #1e293b; }
-
-    .result-box {
-      margin-top: 16px;
-      border-radius: 10px;
-      border: 1px solid var(--border-strong);
-      background: #0d131f;
-      padding: 14px;
-      text-align: left;
-      overflow: hidden;
-      width: 100%;
-    }
-    .result-item { margin-bottom: 10px; width: 100%; }
-    .result-item:last-of-type { margin-bottom: 0; }
-    .result-item label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; font-weight: 500; }
-    .copy-group { display: flex; gap: 8px; align-items: center; width: 100%; min-width: 0; }
-    .copy-group input {
-      flex: 1;
-      min-width: 0;
-      border: 1px solid var(--border-strong);
-      background: #0b0f17;
-      color: #93c5fd;
-      border-radius: 7px;
-      padding: 7px 10px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 12.5px;
-      text-overflow: ellipsis;
-    }
-    .copy-group input.red-text { color: #fda4af; }
-    .btn-copy {
-      border: 1px solid var(--border-strong);
-      background: var(--panel-2);
-      color: var(--text);
-      border-radius: 7px;
-      padding: 7px 11px;
-      font-size: 12px;
-      font-weight: 500;
-      flex-shrink: 0;
-    }
-    .btn-copy:hover { border-color: #475569; background: #1e293b; }
-
-    .field { margin-bottom: 14px; text-align: left; width: 100%; }
-    .field label { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 500; }
-    .field input {
-      width: 100%;
-      min-width: 0;
-      border: 1px solid var(--border-strong);
-      background: #0d131f;
-      color: #f8fafc;
-      border-radius: 8px;
-      padding: 10px 12px;
-      font-size: 13.5px;
-    }
-    #fileIdInput {
-      color: #93c5fd !important;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    }
-    #keyInput {
-      color: #fda4af !important;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    }
-    .field input::placeholder { color: #64748b; font-family: Inter, "Segoe UI", system-ui, sans-serif; }
-    .field input:focus { border-color: var(--accent); outline: none; }
-    .field-note { color: var(--muted); font-size: 12px; margin-top: 4px; }
-    .input-wrap { display: flex; gap: 8px; width: 100%; min-width: 0; }
-    .input-wrap input { min-width: 0; flex: 1; }
-
-    .history-card {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 16px;
-      text-align: left;
-      margin-bottom: 16px;
-      width: 100%;
-      overflow: hidden;
-    }
-    .history-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 12px;
-      gap: 8px;
-      flex-wrap: nowrap;
-    }
-    .history-title {
-      font-size: 13.5px;
-      font-weight: 600;
-      color: #f8fafc;
-      display: flex;
-      align-items: center;
-      gap: 7px;
-      min-width: 0;
-      flex: 1;
-    }
-    .history-title span {
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .history-title svg { flex-shrink: 0; }
-    .btn-refresh {
-      background: var(--panel-2);
-      color: var(--muted);
-      border: 1px solid var(--border-strong);
-      padding: 5px 10px;
-      border-radius: 7px;
-      font-size: 12px;
-      font-weight: 500;
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      white-space: nowrap;
-      flex-shrink: 0;
-    }
-    .btn-refresh:hover { background: rgba(244, 63, 94, 0.12); color: #fda4af; border-color: rgba(244, 63, 94, 0.4); }
-
-    .table-responsive {
-      width: 100%;
-      overflow-x: auto;
-      -webkit-overflow-scrolling: touch;
-    }
-    .history-card table {
-      width: 100%;
-      min-width: 500px;
-      border-collapse: collapse;
-    }
-
-    .badge-copy {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 4px 8px;
-      border-radius: 6px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 12px;
-      cursor: pointer;
-      user-select: none;
-    }
-    .badge-blue { background-color: rgba(59, 130, 246, 0.12); color: #93c5fd; border: 1px solid rgba(59, 130, 246, 0.25); }
-    .badge-blue:hover { background-color: rgba(59, 130, 246, 0.22); }
-    .badge-red { background-color: rgba(244, 63, 94, 0.12); color: #fda4af; border: 1px solid rgba(244, 63, 94, 0.25); }
-    .badge-red:hover { background-color: rgba(244, 63, 94, 0.22); }
-    .btn-delete-item { background: transparent; border: none; cursor: pointer; padding: 4px; border-radius: 5px; }
-    .btn-delete-item:hover { background-color: rgba(244, 63, 94, 0.15); }
-
-    .toast {
-      position: fixed;
-      bottom: 20px;
-      right: 20px;
-      background: var(--panel-2);
-      color: #f8fafc;
-      border: 1px solid var(--border-strong);
-      padding: 10px 14px;
-      border-radius: 8px;
-      font-size: 13px;
-      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
-      z-index: 10000;
-      max-width: calc(100vw - 32px);
-    }
-
-    .modal-overlay {
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100vw;
-      height: 100vh;
-      background: rgba(0, 0, 0, 0.65);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      z-index: 9999;
-      padding: 16px;
-    }
-    .modal-card {
-      background: var(--panel);
-      border: 1px solid var(--border-strong);
-      border-radius: 12px;
-      padding: 20px;
-      width: 100%;
-      max-width: 390px;
-      text-align: left;
-      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
-    }
-    .modal-title { font-size: 15px; font-weight: 600; color: #f8fafc; margin-bottom: 6px; }
-    .modal-message { font-size: 13px; color: var(--muted); margin-bottom: 16px; line-height: 1.5; }
-    .modal-actions { display: flex; gap: 8px; justify-content: flex-end; }
-    .btn-modal-cancel {
-      padding: 8px 14px;
-      background: var(--panel-2);
-      color: var(--text);
-      border: 1px solid var(--border-strong);
-      border-radius: 7px;
-      cursor: pointer;
-      font-weight: 500;
-      font-size: 13px;
-    }
-    .btn-modal-confirm {
-      padding: 8px 14px;
-      background: var(--red);
-      color: white;
-      border: none;
-      border-radius: 7px;
-      cursor: pointer;
-      font-weight: 500;
-      font-size: 13px;
-    }
-    .btn-modal-confirm.info { background: var(--accent); }
-
-    footer {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      gap: 8px 16px;
-      color: var(--muted);
-      font-size: 12px;
-      margin-top: 20px;
-      padding-top: 14px;
-      border-top: 1px solid var(--border);
-    }
-    .footer-item { display: flex; align-items: center; gap: 6px; color: var(--muted); }
-    .status-dot { color: var(--green); font-size: 10px; line-height: 1; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     .hidden { display: none !important; }
+    .shell { width: min(720px, 100% - 32px); margin: 0 auto; padding: 24px 0 56px; }
+
+    header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 36px; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-mark { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; background: var(--ink); color: #fff; }
+    header small { color: var(--muted); font-size: 13px; }
+
+    .hero { margin-bottom: 28px; }
+    .hero h1 { margin: 0 0 10px; font-size: clamp(26px, 5.4vw, 36px); line-height: 1.22; letter-spacing: -.02em; font-weight: 700; max-width: 20ch; }
+    .hero p { margin: 0; color: var(--muted); max-width: 54ch; }
+
+    .card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; box-shadow: 0 1px 2px #16202a0d; }
+    .tabs { display: flex; border-bottom: 1px solid var(--line); }
+    .tab { flex: 1; padding: 14px; background: none; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; color: var(--muted); font-weight: 600; transition: color .15s, border-color .15s; }
+    .tab:hover { color: var(--ink); }
+    .tab.active { color: var(--ink); border-bottom-color: var(--accent); }
+    .panel { padding: clamp(18px, 4vw, 28px); }
+    .panel h2 { margin: 0 0 4px; font-size: 17px; font-weight: 650; }
+    .subtext { margin: 0 0 18px; color: var(--muted); font-size: 14px; }
+
+    .primary, .secondary, .btn-copy, .browse { border-radius: 8px; padding: 10px 16px; font-weight: 600; font-size: 14px; transition: background .15s, border-color .15s; }
+    .primary { background: var(--accent); border: 1px solid var(--accent); color: #fff; flex: 1; }
+    .primary:hover { background: var(--accent-h); }
+    .primary:disabled { opacity: .45; cursor: not-allowed; }
+    .secondary, .btn-copy, .browse { background: #fff; border: 1px solid #b9c3cb; }
+    .secondary:hover, .btn-copy:hover, .browse:hover { border-color: var(--ink); }
+    .btn-copy { padding: 6px 12px; font-size: 13px; flex-shrink: 0; }
+
+    .dropzone { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 168px; padding: 22px 16px; text-align: center; border: 1.5px dashed #9aa7b3; border-radius: 10px; background: #f7f9fa; cursor: pointer; transition: border-color .15s, background .15s; }
+    .dropzone:hover, .dropzone.dragover { border-color: var(--accent); background: #eef6f4; }
+    .dropzone svg { color: var(--muted); margin-bottom: 4px; }
+    .dropzone strong { font-weight: 600; }
+    .dropzone .hint { color: var(--muted); font-size: 13.5px; }
+    .browse { margin-top: 10px; }
+    .fineprint { margin: 10px 0 0; color: var(--muted); font-size: 13px; }
+
+    .file-list { margin-top: 12px; }
+    .file-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+    .file-icon { flex: none; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 6px; background: var(--id-bg); font: 500 11px var(--mono); color: var(--muted); }
+    .file-meta { flex: 1; min-width: 0; }
+    .file-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+    .file-size { color: var(--muted); font-size: 13px; }
+    .remove { border: 0; background: none; color: var(--muted); padding: 6px 8px; border-radius: 6px; font-size: 13px; }
+    .remove:hover { color: var(--danger); background: #f9e9e8; }
+    .actions { display: flex; gap: 10px; margin-top: 18px; }
+
+    .field { margin-bottom: 16px; }
+    .field label { display: block; margin-bottom: 6px; font-weight: 600; font-size: 14px; }
+    .field input { width: 100%; min-width: 0; padding: 11px 12px; background: #fff; border: 1px solid #b9c3cb; border-radius: 8px; font-size: 14px; font-family: var(--mono); }
+    .field input::placeholder { color: #8a97a3; font-family: "Be Vietnam Pro", system-ui, sans-serif; }
+    .field input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px #0b5d4f26; }
+    .field-note { margin-top: 5px; color: var(--muted); font-size: 13px; }
+    .input-wrap { display: flex; gap: 8px; }
+
+    /* Phiếu kết quả */
+    .result-box { margin-top: 20px; border: 1px solid var(--line); border-radius: 10px; background: #fafbfb; overflow: hidden; }
+    .slip-head { display: flex; align-items: center; gap: 8px; padding: 12px 14px; font-weight: 600; color: var(--ok); }
+    .slip-row { padding: 12px 14px; border-top: 1px dashed #b9c3cb; }
+    .slip-label { display: block; margin-bottom: 6px; color: var(--muted); font-size: 13px; }
+    .slip-line { display: flex; align-items: center; gap: 10px; }
+    .slip-line .chip { flex: 1; min-width: 0; word-break: break-all; padding: 7px 10px; }
+    .slip-foot { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 14px; border-top: 1px dashed #b9c3cb; color: var(--muted); font-size: 13px; }
+    .slip-foot .secondary { flex-shrink: 0; padding: 8px 12px; font-size: 13px; }
+    .preview { display: block; max-width: calc(100% - 28px); max-height: 280px; margin: 0 14px 14px; border: 1px solid var(--line); border-radius: 8px; }
+
+    .chip { display: inline-block; border: 0; border-radius: 6px; padding: 4px 8px; font: 500 12.5px var(--mono); text-align: left; }
+    button.chip { cursor: pointer; }
+    .chip.id { background: var(--id-bg); color: var(--ink); }
+    .chip.key { background: var(--key-bg); color: var(--key); }
+    button.chip:hover { filter: brightness(.95); }
+
+    /* Lịch sử */
+    .history-card { margin-top: 20px; padding: 18px clamp(16px, 4vw, 24px); background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+    .history-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+    .history-title { margin: 0; font-size: 15px; font-weight: 650; }
+    .history-title span { color: var(--muted); font-weight: 400; }
+    .btn-refresh { background: none; border: 0; color: var(--muted); font-size: 13px; padding: 4px 6px; border-radius: 6px; }
+    .btn-refresh:hover { color: var(--danger); }
+    .table-responsive { overflow-x: auto; }
+    .history-card table { width: 100%; min-width: 520px; border-collapse: collapse; font-size: 14px; }
+    th { padding: 8px 8px 8px 0; text-align: left; color: var(--muted); font-size: 13px; font-weight: 500; border-bottom: 1px solid var(--line); }
+    td { padding: 10px 8px 10px 0; border-bottom: 1px solid #eaeef1; vertical-align: middle; }
+    tr:last-child td { border-bottom: 0; }
+    tr.expired td { opacity: .55; }
+    .when { color: var(--muted); font-size: 13px; white-space: nowrap; }
+    .st { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
+    .st::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+    .st.on { color: var(--ok); } .st.off { color: var(--danger); }
+    .del { text-align: right; padding-right: 0; }
+    .btn-delete-item { background: none; border: 0; padding: 6px; border-radius: 6px; color: var(--muted); display: inline-grid; }
+    .btn-delete-item:hover { color: var(--danger); background: #f9e9e8; }
+    .empty { margin: 0; padding: 14px 0 6px; color: var(--muted); font-size: 14px; }
+
+    footer { margin-top: 28px; color: var(--muted); font-size: 13px; max-width: 60ch; }
+
+    .toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 8px; font-size: 14px; z-index: 10000; max-width: calc(100vw - 32px); }
+    .modal-overlay { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: 16px; background: #16202a80; z-index: 9999; }
+    .modal-card { width: 100%; max-width: 400px; padding: 22px; background: #fff; border-radius: 14px; box-shadow: 0 12px 40px #16202a40; }
+    .modal-title { margin-bottom: 6px; font-size: 16px; font-weight: 700; }
+    .modal-message { margin-bottom: 20px; color: var(--muted); font-size: 14px; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 10px; }
+    .btn-modal-cancel, .btn-modal-confirm { padding: 9px 16px; border-radius: 8px; font-weight: 600; font-size: 14px; }
+    .btn-modal-cancel { background: #fff; border: 1px solid #b9c3cb; }
+    .btn-modal-confirm { background: var(--danger); border: 1px solid var(--danger); color: #fff; }
+    .btn-modal-confirm.info { background: var(--accent); border-color: var(--accent); }
 
     @media (max-width: 560px) {
-      .shell { width: calc(100% - 20px); padding-top: 14px; }
-      header { margin-bottom: 18px; }
-      .actions { flex-direction: column; align-items: stretch; }
-      .actions button { width: 100%; }
-      .panel { padding: 14px; }
-      footer { flex-direction: column; }
+      header small { display: none; }
+      .actions { flex-direction: column; }
+      .slip-foot { flex-direction: column; align-items: stretch; }
     }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
   </style>
 </head>
 <body>
@@ -488,125 +140,102 @@
     <header>
       <div class="brand">
         <div class="brand-mark" aria-hidden="true">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
-            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-          </svg>
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
         </div>
-        <div>
-          <h1>Nhóm 6</h1>
-          <p>Chia sẻ tệp mã hóa đầu cuối</p>
-        </div>
+        Nhóm 6
       </div>
-      <div class="secure-pill">AES-256-GCM · Tự xóa sau 24h</div>
+      <small>Mã hóa ngay trên trình duyệt</small>
     </header>
 
     <section class="hero">
-      <div class="eyebrow">Chia sẻ đơn giản hơn</div>
-      <h2>Gửi và nhận tệp mã hóa</h2>
-      <p>Tệp được mã hóa trên trình duyệt trước khi tải lên máy chủ và tự động gỡ sau 24 giờ.</p>
+      <h1>Gửi tệp riêng tư, chỉ người có khóa mới mở được</h1>
+      <p>Tệp được mã hóa trên trình duyệt của bạn trước khi tải lên. Máy chủ chỉ giữ bản đã mã hóa và tự xóa sau 24 giờ.</p>
     </section>
 
     <main class="card">
       <div class="tabs" role="tablist">
-        <button class="tab active" id="tabUploadBtn" onclick="switchTab('upload')">Gửi tệp</button>
-        <button class="tab" id="tabDownloadBtn" onclick="switchTab('download')">Nhận tệp</button>
+        <button class="tab active" id="tabUploadBtn" role="tab" onclick="switchTab('upload')">Gửi tệp</button>
+        <button class="tab" id="tabDownloadBtn" role="tab" onclick="switchTab('download')">Nhận tệp</button>
       </div>
 
+      <!-- TAB GỬI TỆP -->
       <section class="panel" id="uploadSection">
-        <h3>Chọn tệp tải lên</h3>
-        <p class="subtext">Kéo thả vào vùng bên dưới hoặc chọn nhiều tệp để nén ZIP trước khi mã hóa.</p>
+        <h2>Chọn tệp muốn gửi</h2>
+        <p class="subtext">Kéo thả vào khung bên dưới hoặc chọn từ thiết bị.</p>
 
         <input id="fileInput" type="file" multiple class="hidden" onchange="handleFileSelect(this.files)" />
         <div class="dropzone" id="dropZone" onclick="document.getElementById('fileInput').click()">
-          <div class="upload-icon" aria-hidden="true">↑</div>
+          <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M6.5 9.5 12 4l5.5 5.5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
           <strong>Kéo thả tệp vào đây</strong>
-          <div class="hint">Hoặc bấm chọn tệp từ máy</div>
+          <span class="hint">hoặc chọn tệp từ thiết bị</span>
           <button class="browse" id="browseButton" type="button" onclick="event.stopPropagation(); document.getElementById('fileInput').click()">Chọn tệp</button>
         </div>
-        <div class="fineprint">
-          <span>Tự động nén khi gửi nhiều tệp</span>
-          <span>·</span>
-          <span>Tối đa 100 MB</span>
-        </div>
+        <p class="fineprint">Chọn nhiều tệp thì sẽ được nén thành một tệp .zip. Tối đa 100 MB.</p>
 
         <div class="file-list" id="fileList"></div>
         <div id="fileNameDisplay" style="display:none;"></div>
 
         <div class="actions">
-          <button class="primary" id="btnEncrypt" onclick="encryptAndUpload()" disabled>Mã hóa và tải lên</button>
+          <button class="primary" id="btnEncrypt" onclick="encryptAndUpload()" disabled>Mã hóa và gửi</button>
           <button class="secondary" type="button" onclick="clearSelectedFiles()">Xóa lựa chọn</button>
         </div>
 
         <div id="uploadResult" class="result-box hidden"></div>
       </section>
 
+      <!-- TAB NHẬN TỆP -->
       <section class="panel hidden" id="downloadSection">
-        <h3>Giải mã và tải tệp</h3>
-        <p class="subtext">Nhập mã tệp và khóa giải mã do người gửi cung cấp.</p>
+        <h2>Nhận tệp được chia sẻ</h2>
+        <p class="subtext">Nhập mã tệp và khóa giải mã mà người gửi đã đưa cho bạn.</p>
 
         <div class="field">
-          <label for="fileIdInput">Mã tệp (File ID)</label>
-          <input id="fileIdInput" autocomplete="off" placeholder="Ví dụ: 6facc98e0e8cee59" />
-          <div class="field-note">Định danh tệp lưu trên máy chủ.</div>
+          <label for="fileIdInput">Mã tệp</label>
+          <input id="fileIdInput" autocomplete="off" spellcheck="false" placeholder="Ví dụ: 6facc98e0e8cee59" />
+          <div class="field-note">Dùng để tìm tệp trên máy chủ.</div>
         </div>
         <div class="field">
-          <label for="keyInput">Khóa giải mã (Secret Key)</label>
+          <label for="keyInput">Khóa giải mã</label>
           <div class="input-wrap">
-            <input id="keyInput" autocomplete="off" placeholder="Khóa hex AES 64 ký tự" />
+            <input id="keyInput" autocomplete="off" spellcheck="false" placeholder="Dán khóa 64 ký tự vào đây" />
             <button class="secondary" id="toggleKey" type="button" onclick="toggleKeyVisibility()">Hiện</button>
           </div>
-          <div class="field-note">Khóa được tạo phía trình duyệt, máy chủ không lưu trữ.</div>
+          <div class="field-note">Chỉ người gửi và bạn giữ khóa này.</div>
         </div>
 
         <div class="actions">
           <button class="primary" id="btnDecrypt" onclick="downloadAndDecrypt()">Tải về và giải mã</button>
-          <button class="secondary" type="button" onclick="clearReceiveInputs()">Xóa ô nhập</button>
+          <button class="secondary" type="button" onclick="clearReceiveInputs()">Xóa thông tin</button>
         </div>
 
         <div id="downloadResult" class="result-box hidden"></div>
       </section>
     </main>
 
-    <div id="uploadHistoryCard" class="history-card">
+    <!-- LỊCH SỬ ĐÃ GỬI -->
+    <section id="uploadHistoryCard" class="history-card">
       <div class="history-header">
-        <div class="history-title">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>
-          <span>Lịch sử đã gửi</span>
-        </div>
-        <button class="btn-refresh" onclick="refreshHistory('upload', this)">Xóa lịch sử</button>
+        <h3 class="history-title">Đã gửi <span>trên máy này</span></h3>
+        <button class="btn-refresh" onclick="refreshHistory('upload', this)">Xóa toàn bộ</button>
       </div>
-      <div class="table-responsive">
-        <div id="historyTableContainer"></div>
-      </div>
-    </div>
+      <div class="table-responsive"><div id="historyTableContainer"></div></div>
+    </section>
 
-    <div id="receiveHistoryCard" class="history-card hidden">
+    <!-- LỊCH SỬ ĐÃ NHẬN -->
+    <section id="receiveHistoryCard" class="history-card hidden">
       <div class="history-header">
-        <div class="history-title">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>
-          <span>Lịch sử đã nhận</span>
-        </div>
-        <button class="btn-refresh" onclick="refreshHistory('receive', this)">Xóa lịch sử</button>
+        <h3 class="history-title">Đã nhận <span>trên máy này</span></h3>
+        <button class="btn-refresh" onclick="refreshHistory('receive', this)">Xóa toàn bộ</button>
       </div>
-      <div class="table-responsive">
-        <div id="receiveHistoryTableContainer"></div>
-      </div>
-    </div>
+      <div class="table-responsive"><div id="receiveHistoryTableContainer"></div></div>
+    </section>
 
-    <footer>
-      <div class="footer-item"><span class="status-dot">●</span> Mã hóa phía máy khách</div>
-      <div class="footer-item"><span class="status-dot">●</span> Zero-knowledge</div>
-      <div class="footer-item"><span class="status-dot">●</span> Dọn tệp tự động sau 24 giờ</div>
-    </footer>
+    <footer>Tệp được mã hóa AES-256 ngay trên trình duyệt. Máy chủ không có khóa nên không đọc được nội dung tệp.</footer>
   </div>
 
-  <div id="toast" class="toast hidden">
-    <span id="toastMsg">Thông báo</span>
-  </div>
+  <div id="toast" class="toast hidden"><span id="toastMsg">Thông báo</span></div>
 
   <div id="customModal" class="modal-overlay hidden">
-    <div class="modal-card">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
       <div id="modalTitle" class="modal-title">Xác nhận</div>
       <div id="modalMessage" class="modal-message">Nội dung...</div>
       <div class="modal-actions">
