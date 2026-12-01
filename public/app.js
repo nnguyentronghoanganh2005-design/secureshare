@@ -1,6 +1,4 @@
 // Global State & Constants
-const esc = (v) => String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function copyBoth(id, key) { copyToClipboard(`Mã tệp: ${id}\nKhóa giải mã: ${key}`); }
 let selectedFiles = [];
 let pendingModalAction = null;
 
@@ -17,7 +15,7 @@ document.addEventListener('DOMContentLoaded', () => {
 function showToast(message) {
     const toast = document.getElementById('toast');
     const toastMsg = document.getElementById('toastMsg');
-    toastMsg.innerText = String(message).replace(/^[^\p{L}\p{N}]+/u, '');
+    toastMsg.innerText = message;
     
     toast.classList.remove('hidden');
     setTimeout(() => {
@@ -176,9 +174,9 @@ function renderFileList() {
         const row = document.createElement('div');
         row.className = 'file-row';
         row.innerHTML = `
-            <div class="file-icon">${esc(file.name.includes('.') ? file.name.split('.').pop().slice(0, 4).toLowerCase() : 'tệp')}</div>
+            <div class="file-icon">${file.type.startsWith('image/') ? '▧' : '▤'}</div>
             <div class="file-meta">
-                <div class="file-name">${esc(file.name)}</div>
+                <div class="file-name">${file.name}</div>
                 <div class="file-size">${formatBytes(file.size)}</div>
             </div>
             <button class="remove" type="button" onclick="removeSelectedFile(${index})">Xóa</button>
@@ -188,10 +186,10 @@ function renderFileList() {
 
     if (selectedFiles.length > 0) {
         btnEncrypt.disabled = false;
-        btnEncrypt.textContent = `Mã hóa và gửi (${selectedFiles.length} tệp, ${formatBytes(totalSize)})`;
+        btnEncrypt.textContent = `Tiếp tục gửi (${selectedFiles.length} tệp - ${formatBytes(totalSize)})`;
     } else {
         btnEncrypt.disabled = true;
-        btnEncrypt.textContent = 'Mã hóa và gửi';
+        btnEncrypt.textContent = 'Tiếp tục gửi tệp';
     }
 }
 
@@ -285,7 +283,7 @@ async function encryptAndUpload() {
 
     try {
         btnEncrypt.disabled = true;
-        btnEncrypt.innerHTML = '<span>Đang mã hóa & nén tệp...</span>';
+        btnEncrypt.innerHTML = '<span>⏳ Đang mã hóa & nén tệp...</span>';
         resultBox.classList.add('hidden');
 
         let fileBuffer;
@@ -328,7 +326,7 @@ async function encryptAndUpload() {
         payload.set(iv, 1 + nameLen);
         payload.set(new Uint8Array(encryptedData), 1 + nameLen + 12);
 
-        btnEncrypt.innerHTML = '<span>Đang tải tệp lên server...</span>';
+        btnEncrypt.innerHTML = '<span>⏳ Đang tải tệp lên server...</span>';
         const blob = new Blob([payload], { type: 'application/octet-stream' });
         const formData = new FormData();
         formData.append('encryptedFile', blob, 'encrypted.bin');
@@ -351,26 +349,35 @@ async function encryptAndUpload() {
 
         // Render Kết Quả
         resultBox.innerHTML = `
-            <div class="slip-head"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 10 17.5 19 7"/></svg> Đã mã hóa và tải lên</div>
-            <div class="slip-row">
-                <span class="slip-label">Mã tệp</span>
-                <div class="slip-line"><code class="chip id">${esc(fileId)}</code><button class="btn-copy" onclick="copyToClipboard('${esc(fileId)}')">Sao chép</button></div>
+            <div style="color: #4ade80; font-weight: 700; margin-bottom: 12px; font-size: 0.95rem;">✅ Mã hóa & Tải lên thành công!</div>
+            
+            <div class="result-item">
+                <label>Mã Tệp (File ID):</label>
+                <div class="copy-group">
+                    <input type="text" value="${fileId}" readonly>
+                    <button class="btn-copy" onclick="copyToClipboard('${fileId}')">📋 Copy</button>
+                </div>
             </div>
-            <div class="slip-row">
-                <span class="slip-label">Khóa giải mã</span>
-                <div class="slip-line"><code class="chip key">${secretKeyHex}</code><button class="btn-copy" onclick="copyToClipboard('${secretKeyHex}')">Sao chép</button></div>
+
+            <div class="result-item">
+                <label>Khóa Giải Mã (Secret Key):</label>
+                <div class="copy-group">
+                    <input type="text" class="red-text" value="${secretKeyHex}" readonly>
+                    <button class="btn-copy" onclick="copyToClipboard('${secretKeyHex}')">📋 Copy</button>
+                </div>
             </div>
-            <div class="slip-foot">
-                <span>Gửi cả hai cho người nhận. Khóa không lưu trên máy chủ, mất khóa thì không mở lại được. Tệp tự xóa sau 24 giờ.</span>
-                <button class="secondary" onclick="copyBoth('${esc(fileId)}', '${secretKeyHex}')">Sao chép cả hai</button>
-            </div>`;
+
+            <div style="color: #9aa8c4; font-size: 0.8rem; border-top: 1px dashed #283650; padding-top: 8px; margin-top: 8px;">
+                ⏱️ <i>Lưu ý: Tệp của bạn sẽ tự động xóa khỏi hệ thống sau 24 giờ.</i>
+            </div>
+        `;
         resultBox.classList.remove('hidden');
 
     } catch (err) {
         showModal('Tải lên thất bại', err.message || 'Không thể tải tệp lên server!');
     } finally {
         btnEncrypt.disabled = false;
-        btnEncrypt.textContent = selectedFiles.length ? `Mã hóa và gửi (${selectedFiles.length} tệp)` : 'Mã hóa và gửi';
+        btnEncrypt.textContent = `Tiếp tục gửi (${selectedFiles.length} tệp)`;
     }
 }
 
@@ -394,7 +401,7 @@ async function downloadAndDecrypt() {
 
     try {
         btnDecrypt.disabled = true;
-        btnDecrypt.innerHTML = '<span>Đang tải tệp về...</span>';
+        btnDecrypt.innerHTML = '<span>⏳ Đang tải tệp về...</span>';
         resultBox.classList.add('hidden');
 
         const cleanFileId = encodeURIComponent(rawFileId);
@@ -425,7 +432,7 @@ async function downloadAndDecrypt() {
             ['decrypt']
         );
 
-        btnDecrypt.innerHTML = '<span>Đang giải mã tệp...</span>';
+        btnDecrypt.innerHTML = '<span>⏳ Đang giải mã tệp...</span>';
         const decryptedBuffer = await window.crypto.subtle.decrypt(
             { name: 'AES-GCM', iv: iv },
             cryptoKey,
@@ -446,8 +453,20 @@ async function downloadAndDecrypt() {
         saveToReceiveHistory(rawFileId, cleanKeyHex, fileName);
 
         const isImage = ['jpg', 'jpeg', 'png', 'gif', 'webp'].includes(fileName.split('.').pop().toLowerCase());
-        const previewHtml = isImage ? `<img class="preview" src="${downloadUrl}" alt="${esc(fileName)}" />` : '';
-        resultBox.innerHTML = `<div class="slip-head"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 10 17.5 19 7"/></svg> <span>Đã giải mã và tải về: ${esc(fileName)}</span></div>${previewHtml}`;
+        let previewHtml = '';
+        if (isImage) {
+            previewHtml = `
+                <div style="margin-top: 12px; text-align: center;">
+                    <p style="font-size: 12px; color: #9aa8c4; margin-bottom: 6px;">Xem trước hình ảnh:</p>
+                    <img src="${downloadUrl}" alt="${fileName}" style="max-width: 100%; max-height: 280px; border-radius: 10px; border: 1px solid #283650;" />
+                </div>
+            `;
+        }
+
+        resultBox.innerHTML = `
+            <div style="color: #4ade80; font-weight: 600;">🎉 Giải mã & Tải về thành công: <b>${fileName}</b></div>
+            ${previewHtml}
+        `;
         resultBox.classList.remove('hidden');
 
     } catch (err) {
@@ -471,32 +490,72 @@ function saveToUploadHistory(fileId, key, fileName) {
     loadLocalHistory();
 }
 
-function renderHistory(containerId, storeKey, emptyMsg, delFn) {
-    const box = document.getElementById(containerId);
-    if (!box) return;
-    const history = JSON.parse(localStorage.getItem(storeKey) || '[]');
-    if (!history.length) { box.innerHTML = `<p class="empty">${emptyMsg}</p>`; return; }
+function loadLocalHistory() {
+    const container = document.getElementById('historyTableContainer');
+    if (!container) return;
 
-    const now = Date.now();
-    const rows = history.map((item, i) => {
-        const expired = item.timestamp && (now - item.timestamp > EXPIRE_MS);
-        const d = typeof item.timestamp === 'number' ? new Date(item.timestamp) : null;
-        const when = d ? d.toLocaleDateString('vi-VN') + ' ' + d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : 'N/A';
-        const id = esc(item.fileId || ''), k = esc(item.key || '');
-        return `<tr class="${expired ? 'expired' : ''}">
-            <td><button class="chip id" onclick="copyToClipboard('${id}')" title="Sao chép mã tệp">${id.slice(0, 8)}…</button></td>
-            <td><button class="chip key" onclick="copyToClipboard('${k}')" title="Sao chép khóa giải mã">${k.slice(0, 8)}…</button></td>
-            <td class="when">${when}</td>
-            <td><span class="st ${expired ? 'off' : 'on'}">${expired ? 'Hết hạn' : 'Còn hạn'}</span></td>
-            <td class="del"><button class="btn-delete-item" onclick="${delFn}(${i})" title="Xóa dòng này" aria-label="Xóa dòng này"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-12M9 7V4h6v3"/></svg></button></td>
+    const history = JSON.parse(localStorage.getItem('uploadHistory') || '[]');
+    if (history.length === 0) {
+        container.innerHTML = `<p style="color: #9aa8c4; font-size: 0.85rem; text-align: center; padding: 12px 0;">Bạn chưa gửi tệp nào trên thiết bị này.</p>`;
+        return;
+    }
+
+    const NOW = Date.now();
+
+    let html = `
+    <table style="width: 100%; font-size: 0.85rem; color: #eef2ff; border-collapse: collapse;">
+        <thead>
+            <tr style="text-align: left; color: #9aa8c4; border-bottom: 1px solid #283650;">
+                <th style="padding: 10px 8px;">Mã Tệp (File ID)</th>
+                <th style="padding: 10px 8px;">Khóa Giải Mã</th>
+                <th style="padding: 10px 8px;">Thời Gian</th>
+                <th style="padding: 10px 8px;">Trạng Thái</th>
+                <th style="padding: 10px 8px; text-align: center;">Xóa</th>
+            </tr>
+        </thead>
+        <tbody>`;
+
+    history.forEach((item, index) => {
+        const shortId = item.fileId ? item.fileId.substring(0, 8) + '...' : '';
+        const shortKey = item.key ? item.key.substring(0, 8) + '...' : '';
+
+        const isExpired = item.timestamp ? (NOW - item.timestamp > EXPIRE_MS) : false;
+        const statusText = isExpired 
+            ? '<span style="color: #fb7185; font-weight: 500;">🔴 Đã hết hạn</span>' 
+            : '<span style="color: #4ade80; font-weight: 500;">🟢 Còn hạn</span>';
+        const rowOpacity = isExpired ? 'opacity: 0.5;' : '';
+
+        let timeFormatted = 'N/A';
+        if (typeof item.timestamp === 'number') {
+            const dateObj = new Date(item.timestamp);
+            timeFormatted = dateObj.toLocaleTimeString('vi-VN') + ' ' + dateObj.toLocaleDateString('vi-VN');
+        }
+
+        html += `
+        <tr style="border-bottom: 1px solid #17223a; ${rowOpacity}">
+            <td style="padding: 10px 8px;">
+                <div class="badge-copy badge-blue" onclick="copyToClipboard('${item.fileId}')" title="Bấm để sao chép Mã Tệp">
+                    <span>${shortId}</span> 📋
+                </div>
+            </td>
+            <td style="padding: 10px 8px;">
+                <div class="badge-copy badge-red" onclick="copyToClipboard('${item.key}')" title="Bấm để sao chép Khóa Giải Mã">
+                    <span>${shortKey}</span> 📋
+                </div>
+            </td>
+            <td style="padding: 10px 8px; color: #9aa8c4;">${timeFormatted}</td>
+            <td style="padding: 10px 8px;">${statusText}</td>
+            <td style="padding: 10px 8px; text-align: center;">
+                <button class="btn-delete-item" onclick="deleteUploadHistoryItem(${index})" title="Xóa dòng này">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fb7185" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                </button>
+            </td>
         </tr>`;
-    }).join('');
+    });
 
-    box.innerHTML = `<table><thead><tr><th>Mã tệp</th><th>Khóa giải mã</th><th>Thời gian</th><th>Trạng thái</th><th></th></tr></thead><tbody>${rows}</tbody></table>`;
+    html += `</tbody></table>`;
+    container.innerHTML = html;
 }
-
-function loadLocalHistory() { renderHistory('historyTableContainer', 'uploadHistory', 'Bạn chưa gửi tệp nào trên thiết bị này.', 'deleteUploadHistoryItem'); }
-function loadReceiveHistory() { renderHistory('receiveHistoryTableContainer', 'receiveHistory', 'Bạn chưa nhận tệp nào trên thiết bị này.', 'deleteReceiveHistoryItem'); }
 
 function deleteUploadHistoryItem(index) {
     showModal(
@@ -524,6 +583,73 @@ function saveToReceiveHistory(fileId, key, fileName) {
     });
     localStorage.setItem('receiveHistory', JSON.stringify(history));
     loadReceiveHistory();
+}
+
+function loadReceiveHistory() {
+    const container = document.getElementById('receiveHistoryTableContainer');
+    if (!container) return;
+
+    const history = JSON.parse(localStorage.getItem('receiveHistory') || '[]');
+    if (history.length === 0) {
+        container.innerHTML = `<p style="color: #9aa8c4; font-size: 0.85rem; text-align: center; padding: 12px 0;">Bạn chưa nhận tệp nào trên thiết bị này.</p>`;
+        return;
+    }
+
+    const NOW = Date.now();
+
+    let html = `
+    <table style="width: 100%; font-size: 0.85rem; color: #eef2ff; border-collapse: collapse;">
+        <thead>
+            <tr style="text-align: left; color: #9aa8c4; border-bottom: 1px solid #283650;">
+                <th style="padding: 10px 8px;">Mã Tệp (File ID)</th>
+                <th style="padding: 10px 8px;">Khóa Giải Mã</th>
+                <th style="padding: 10px 8px;">Thời Gian</th>
+                <th style="padding: 10px 8px;">Trạng Thái</th>
+                <th style="padding: 10px 8px; text-align: center;">Xóa</th>
+            </tr>
+        </thead>
+        <tbody>`;
+
+    history.forEach((item, index) => {
+        const shortId = item.fileId ? item.fileId.substring(0, 8) + '...' : '';
+        const shortKey = item.key ? item.key.substring(0, 8) + '...' : '';
+
+        const isExpired = item.timestamp ? (NOW - item.timestamp > EXPIRE_MS) : false;
+        const statusText = isExpired 
+            ? '<span style="color: #fb7185; font-weight: 500;">🔴 Đã hết hạn</span>' 
+            : '<span style="color: #4ade80; font-weight: 500;">🟢 Còn hạn</span>';
+        const rowOpacity = isExpired ? 'opacity: 0.5;' : '';
+
+        let timeFormatted = 'N/A';
+        if (typeof item.timestamp === 'number') {
+            const dateObj = new Date(item.timestamp);
+            timeFormatted = dateObj.toLocaleTimeString('vi-VN') + ' ' + dateObj.toLocaleDateString('vi-VN');
+        }
+
+        html += `
+        <tr style="border-bottom: 1px solid #17223a; ${rowOpacity}">
+            <td style="padding: 10px 8px;">
+                <div class="badge-copy badge-blue" onclick="copyToClipboard('${item.fileId}')" title="Bấm để sao chép Mã Tệp">
+                    <span>${shortId}</span> 📋
+                </div>
+            </td>
+            <td style="padding: 10px 8px;">
+                <div class="badge-copy badge-red" onclick="copyToClipboard('${item.key}')" title="Bấm để sao chép Khóa Giải Mã">
+                    <span>${shortKey}</span> 📋
+                </div>
+            </td>
+            <td style="padding: 10px 8px; color: #9aa8c4;">${timeFormatted}</td>
+            <td style="padding: 10px 8px;">${statusText}</td>
+            <td style="padding: 10px 8px; text-align: center;">
+                <button class="btn-delete-item" onclick="deleteReceiveHistoryItem(${index})" title="Xóa dòng này">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fb7185" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                </button>
+            </td>
+        </tr>`;
+    });
+
+    html += `</tbody></table>`;
+    container.innerHTML = html;
 }
 
 function deleteReceiveHistoryItem(index) {
